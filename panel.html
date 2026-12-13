@@ -1,484 +1,151 @@
 <!doctype html>
-<meta charset=utf-8>
-<meta name=viewport content="width=device-width">
-<title>CueStage</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101115;color:#f5f6fa;font:14px -apple-system,sans-serif;--lime:#c1fa58;user-select:none;color-scheme:dark}
-
-header,footer,nav,section,.row{display:flex;align-items:center;gap:9px}
-header,footer{padding:0 22px;height:66px;border-bottom:1px solid #303137}
-header strong{font-size:21px;letter-spacing:-.8px;margin-right:14px}
-svg{width:32px}
-time{font:18px Menlo;margin:0 14px}
-em{font-style:normal;color:var(--lime)}
-.grow{flex:1}
-button,input,select{font:600 14px -apple-system,sans-serif;border:1px solid #383941;color:inherit;border-radius:9px;min-width:0;background:#26282f;padding:10px 14px}
-button{cursor:pointer;white-space:nowrap}
-button:hover{background:#383b45}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.45;cursor:default}
-.primary,.primary:hover{background:var(--lime);color:#151914;border-color:transparent}
-.danger{background:#ac2d49}
-main{display:grid;grid-template-columns:clamp(258px,26vw,360px) 1fr;height:calc(100vh - 103px)}
-aside{background:#18191f;border-right:1px solid #303138;display:flex;flex-direction:column;padding:22px 14px 15px;gap:14px}
-nav{justify-content:space-between}
-small,label,footer{font-size:11px;letter-spacing:1.3px;color:#a3a6b3;font-weight:600}
-aside nav{padding:0 6px}
-#list{overflow:auto;flex:1}
-aside,article,.grow{min-height:0;min-width:0}
-.row{padding:17px 12px;border:1px solid transparent;border-bottom-color:#2b2d34;cursor:pointer}
-.row:hover{background:#23252c}
-.row.active{background:#282f20;border-color:#647e36;border-radius:11px;color:var(--lime)}
-.row span{font:12px Menlo;color:#898d98}
-.row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.row code{font:14px Menlo}
-.row button{border:none;background:none;padding:4px;color:#bfc1c9}
-
-article{padding:18px 26px;display:flex;flex-direction:column;gap:14px;overflow:auto}
-#preview{background:black;border-radius:16px;border:1px solid #30313a;display:grid;place-items:center;flex:1;min-height:215px;overflow:hidden;position:relative}
-canvas{width:100%;height:100%;object-fit:contain;position:absolute}
-#go{font-size:18px;height:52px;flex:3}
-section button{flex:1;height:46px}
-input{background:#101115;padding:13px}
-#banner{background:#1b1c22;border:1px solid #303138;border-radius:14px;padding:14px;display:grid;gap:10px}
-#banner section button{flex:0 0 auto}
-#banner nav button{font-size:12px;padding:6px 10px}
-footer{height:37px;border-top:1px solid #303138;font-size:10px}
-dialog{background:#1e2027;color:white;border:1px solid #41424b;border-radius:18px;width:430px;padding:24px}
-dialog::backdrop{background:#000a}
-dialog label{display:block;margin:14px 0 7px}
-dialog input,dialog select{width:100%}
-dialog nav{margin-top:20px}
-h2{margin:0}
-p{color:#b6bac6;line-height:1.5}
-#status{font-weight:700;letter-spacing:1px;font-size:12px}
-#nextName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:35vw}
-#hint{letter-spacing:0}
-
-</style>
-<header>
-<svg viewBox="0 0 40 40">
-<path d="M14 5 A16 16 0 1 0 26 5 M20 2 V10" fill="none" stroke="#c1fa58" stroke-width="4"/>
-<path d="M16 13L28 20L16 27Z" fill="white"/>
-</svg>
-<strong>CueStage</strong>
-<small id=api>
-</small>
-<div class=grow>
-</div>
-<time>
-</time>
-<button id=ndi onclick="toggleNDI()">
-</button>
-<button onclick="send({stage:1}
-)" data-t="▣  Sahne|▣  Stage">
-</button>
-<button onclick="settings.showModal()" data-t="Ayarlar|Settings">
-</button>
-<button id=lang onclick="en=!en;localize();save()">
-</button>
-</header>
-<main>
-<aside>
-<nav>
-<label data-t="ETKİNLİK AKIŞI|RUNDOWN">
-</label>
-<small id=total>
-</small>
-</nav>
-<div id=list>
-</div>
-<button data-t="＋ Bölüm ekle|＋ Add cue" onclick="edit(-1)">
-</button>
-</aside>
-<article>
-<nav>
-<em id=status>
-</em>
-<div class=grow>
-</div>
-<small id=nextName>
-</small>
-<button id=black onclick="act('black')">
-</button>
-</nav>
-<div id=preview>
-<canvas width=1920 height=1080>
-</canvas>
-</div>
-<section>
-<button onclick="act('reset',true)" data-t="↺ Sıfırla|↺ Reset">
-</button>
-<button onclick="act('minus')">−30 s</button>
-<button class=primary id=go onclick="act('toggle')">
-</button>
-<button onclick="act('plus')">+30 s</button>
-<button onclick="act('next',true)" id=next data-t="Sonraki ▸|Next ▸">
-</button>
-</section>
-<div id=banner>
-<nav>
-<label class=grow data-t="SAHNE MESAJI|STAGE MESSAGE">
-</label>
-<button onclick="say(this)" data-t="Son soru|Last question">
-</button>
-<button onclick="say(this)" data-t="Toparlayalım|Wrap up">
-</button>
-<button onclick="say(this)" data-t="Teşekkürler|Thank you">
-</button>
-</nav>
-<section>
-<input class=grow id=message maxlength=60 onkeydown="if(event.key==='Enter')showMessage()">
-<button onclick="showMessage()" data-t="Göster|Show">
-</button>
-<button onclick="act('clear')" data-t="Temizle|Clear">
-</button>
-</section>
-</div>
-</article>
-</main>
-<footer>
-<span id=hint data-t="BOŞLUK   Başlat / Duraklat     ·     ESC   Mesajı sil|SPACE   Start / Pause     ·     ESC   Clear message">
-</span>
-<div class=grow>
-</div>
-<span id=end>
-</span> &nbsp; • &nbsp; 1920 × 1080 &nbsp; 25 FPS</footer>
-<dialog id=editor>
-<form onsubmit="commit(event)">
-<h2 data-t="Bölüm|Cue">
-</h2>
-<label data-t="BAŞLIK|TITLE">
-</label>
-<input required maxlength=42 id=titleField>
-<label data-t="SÜRE (DAKİKA : SANİYE)|DURATION (MINUTES : SECONDS)">
-</label>
-<section>
-<input type=number min=0 max=999 required id=mm> : <input type=number min=0 max=59 required id=ss>
-</section>
-<nav>
-<button type=button id=removeBtn onclick="removeCue()" data-t="Sil|Delete">
-</button>
-<button type=button onclick="editor.close()" data-t="İptal|Cancel">
-</button>
-<button class=primary data-t="Kaydet|Save">
-</button>
-</nav>
-</form>
-</dialog>
-<dialog id=settings>
-<h2 data-t="Çıkış ayarları|Output settings">
-</h2>
-<label data-t="GÖRÜNÜM|LAYOUT">
-</label>
-<select id=layout onchange="save()">
-<option data-t="Başlık ve süre|Title and time">
-</option>
-<option data-t="Yalnızca süre|Time only">
-</option>
-<option data-t="Günün saati|Wall clock">
-</option>
-</select>
-<label data-t="UYARI (SANİYE)|WARNING (SECONDS)">
-</label>
-<input id=warning type=number min=11 max=600 value=60 onchange="this.value=Math.min(600,Math.max(11,+this.value));save()">
-<label data-t="SÜRE BİTİNCE|AT ZERO">
-</label>
-<select id=mode onchange="save()">
-<option data-t="Aşımı göster|Count overtime">
-</option>
-<option data-t="Sıfırda dur|Stop at zero">
-</option>
-<option data-t="Sonrakini başlat|Auto-start next">
-</option>
-</select>
-<p id=info>
-</p>
-<button onclick="settings.close()" class=primary data-t="Bitti|Done">
-</button>
-</dialog>
-<script>
-const $ = id => document.getElementById(id),
-    send = o => window.webkit.messageHandlers.desk.postMessage(o)
-let en = false,
-    cues = [],
-    i = 0,
-    base = 0,
-    anchor = null,
-    msg = '',
-    blackout = false,
-    live = false,
-    editing = -1,
-    last = '',
-    available = false,
-    apiOK = false
-const tr = (a, b) => en ? b : a,
-    pad = n => String(n).padStart(2, '0'),
-    fmt = n => pad(Math.floor(n / 60)) + ':' + pad(n % 60)
-const now = () => performance.now() / 1000,
-    left = () => base - (anchor === null ? 0 : now() - anchor)
-
-function boot(api, ndi, s) {
-    apiOK = api;
-    available = ndi;
-    en = s?.en ?? !navigator.language.startsWith('tr')
-    cues = s?.cues ?? [
-        [tr('Açılış', 'Opening'), 300],
-        [tr('Ana konuşma', 'Keynote'), 1200],
-        [tr('Panel', 'Panel discussion'), 1800],
-        [tr('Soru & cevap', 'Q & A'), 600],
-        [tr('Kapanış', 'Closing'), 300]
-    ]
-    $('layout').selectedIndex = s?.layout || 0;
-    $('mode').selectedIndex = s?.mode || 0;
-    $('warning').value = s?.warning || 60
-    base = cues[0][1];
-    localize();
-    tick();
-    setInterval(tick, 100)
-}
-
-function save() {
-    send({
-        save: JSON.stringify({
-            cues,
-            en,
-            layout: $('layout').selectedIndex,
-            mode: $('mode').selectedIndex,
-            warning: $('warning').value
-        })
-    });
-    last = ''
-}
-
-function localize() {
-    document.querySelectorAll('[data-t]').forEach(e => e.textContent = e.dataset.t.split('|')[+en])
-    $('lang').textContent = en ? 'TR' : 'EN';
-    $('api').textContent = apiOK ? '● API  47822' : tr('API KAPALI', 'API OFF')
-    $('message').placeholder = tr('Konuşmacıya mesaj yaz…', 'Type a message for the speaker…')
-    $('info').textContent = tr('Companion için aynı Mac’te Generic HTTP Requests kullan.', 'Use Generic HTTP Requests in Companion on this Mac.') + '  http://127.0.0.1:47822   POST /start /pause /reset /plus /minus /next /prev /black /clear   GET /state'
-    drawList();
-    last = ''
-}
-
-function drawList() {
-    $('list').replaceChildren();
-    $('total').textContent = fmt(cues.reduce((a, c) => a + c[1], 0))
-    cues.forEach(([name, t], j) => {
-        let r = document.createElement('div');
-        r.className = 'row' + (i === j ? ' active' : '')
-        r.innerHTML = '<span></span><b></b><code></code><button>•••</button>'
-        r.children[0].textContent = pad(j + 1);
-        r.children[1].textContent = name;
-        r.children[2].textContent = fmt(t)
-        r.onclick = () => {
-            if (i !== j && safe()) load(j)
-        }
-        r.lastChild.onclick = e => {
-            e.stopPropagation();
-            edit(j)
-        }
-        r.draggable = true;
-        r.ondragstart = e => e.dataTransfer.setData('text/plain', j)
-        r.ondragover = e => e.preventDefault();
-        r.ondrop = e => {
-            e.preventDefault();
-            let k = Number(e.dataTransfer.getData('text/plain'));
-            if (!cues[k]) return;
-            let current = cues[i];
-            cues.splice(j, 0, ...cues.splice(k, 1));
-            i = cues.indexOf(current);
-            save();
-            drawList()
-        }
-        $('list').append(r)
-    })
-    $('next').disabled = i === cues.length - 1
-    $('nextName').textContent = cues[i + 1] ? tr('SIRADAKİ   ', 'NEXT   ') + cues[i + 1][0] : ''
-}
-
-function safe() {
-    return anchor === null || confirm(tr('Çalışan sayaç sıfırlansın mı?', 'Reset the running clock?'))
-}
-
-function load(j) {
-    i = j;
-    base = cues[i][1];
-    anchor = null;
-    msg = '';
-    drawList();
-    tick()
-}
-
-function edit(j) {
-    editing = j;
-    let [name, t] = cues[j] || ['', 300];
-    $('titleField').value = name;
-    $('mm').value = Math.floor(t / 60);
-    $('ss').value = t % 60;
-    $('removeBtn').disabled = j < 0 || cues.length === 1;
-    $('editor').showModal()
-}
-
-function commit(e) {
-    e.preventDefault();
-    let t = +$('mm').value * 60 + +$('ss').value,
-        name = $('titleField').value.trim()
-    if (!t || !name) {
-        $('titleField').placeholder = tr('Başlık ve süre gerekli', 'Title and duration required');
-        return
-    }
-    if (editing === i && !safe()) return
-    cues[editing < 0 ? cues.length : editing] = [name, t];
-    if (editing === i) load(i)
-    $('editor').close();
-    drawList();
-    save()
-}
-
-function removeCue() {
-    if (!confirm(tr('Bölüm silinsin mi?', 'Delete cue?'))) return
-    cues.splice(editing, 1);
-    if (editing === i) load(Math.min(i, cues.length - 1));
-    else if (editing < i) i--
-    $('editor').close();
-    drawList();
-    save()
-}
-
-function say(el) {
-    $('message').value = el.textContent;
-    showMessage()
-}
-
-function showMessage() {
-    msg = $('message').value.trim();
-    tick()
-}
-
-function act(a, manual = false) {
-    if (a === 'toggle') a = anchor === null ? 'start' : 'pause'
-    if (manual && ['reset', 'next'].includes(a) && !safe()) return
-    if (a === 'start' && anchor === null) anchor = now()
-    if (a === 'pause') {
-        base = left();
-        anchor = null
-    }
-    if (a === 'plus') base += 30
-    if (a === 'minus') base -= 30
-    if (a === 'reset') return load(i)
-    if (a === 'next' && cues[i + 1]) return load(i + 1)
-    if (a === 'prev' && i) return load(i - 1)
-    if (a === 'clear') {
-        msg = '';
-        $('message').value = ''
-    }
-    if (a === 'black') blackout = !blackout
-    tick()
-}
-
-function toggleNDI() {
-    if (!available) {
-        $('settings').showModal();
-        $('info').textContent = tr('NDI için uyumlu libndi.dylib gerekli.', 'Install a compatible NDI runtime.') + ' /usr/local/lib/libndi.dylib';
-        return
-    }
-    live = !live;
-    send({
-        ndi: live
-    });
-    $('ndi').disabled = true;
-    setTimeout(() => $('ndi').disabled = false, 1200);
-    tick()
-}
-
-function failed() {
-    live = false;
-    available = false;
-    tick()
-}
-document.onkeydown = e => {
-    if (document.querySelector('dialog[open]') || e.target.matches('input,select') || e.repeat) return
-    if (e.code === 'Space') {
-        e.preventDefault();
-        act('toggle')
-    }
-    if (e.code === 'Escape') act('clear')
-}
-const canvas = document.querySelector('canvas'),
-    ctx = canvas.getContext('2d')
-
-function tick() {
-    let t = left(),
-        mode = $('mode').selectedIndex,
-        layout = $('layout').selectedIndex
-    if (t <= 0 && mode) {
-        if (mode === 2 && anchor !== null && cues[i + 1]) {
-            i++;
-            base = cues[i][1] + t;
-            anchor = now();
-            msg = '';
-            drawList();
-            t = base
-        } else {
-            anchor = null;
-            t = base = 0
-        }
-    }
-    let clock = new Date().toTimeString().slice(0, 8),
-        running = anchor !== null
-    document.querySelector('time').textContent = clock
-    let time = (t < 0 ? '+' : '') + fmt(t < 0 ? Math.floor(-t) : Math.ceil(t))
-    let key = JSON.stringify([i, time, running, msg, blackout, live, available, layout === 2 ? clock : '', t <= 10, t <= +$('warning').value])
-    if (last === key) return;
-    last = key
-    $('go').textContent = running ? tr('Ⅱ  Duraklat', 'Ⅱ  Pause') : tr('▶  Başlat', '▶  Start')
-    $('status').textContent = t < 0 ? tr('● SÜRE AŞIMI', '● OVERTIME') : running ? tr('● ÇALIŞIYOR', '● RUNNING') : tr('◉ BEKLEMEDE', '◉ STANDBY')
-    $('black').textContent = blackout ? tr('Görüntüyü aç', 'Restore') : tr('Karart', 'Blackout')
-    $('black').className = blackout ? 'danger' : ''
-    $('ndi').textContent = available ? (live ? '● NDI ON' : '○ NDI OFF') : tr('NDI bulunamadı', 'NDI unavailable')
-    $('ndi').className = live ? 'primary' : ''
-    $('end').textContent = running && t > 0 ? tr('BİTİŞ  ', 'ENDS  ') + new Date(Date.now() + t * 1000).toTimeString().slice(0, 8) : ''
-    send({
-        state: JSON.stringify({
-            cue: i + 1,
-            title: cues[i][0],
-            time,
-            running,
-            blackout,
-            ndi: live
-        })
-    })
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, 1920, 1080)
-    let ink = layout === 2 ? 'white' : t <= 10 ? '#ff5269' : t <= +$('warning').value ? '#ffc354' : '#c1fa58'
-    $('status').style.color = t < 0 ? '#ff5269' : '#c1fa58'
-
-    function line(text, size, y, color, mono = false) {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = color;
-        ctx.font = 'bold ' + size + 'px ' + (mono ? 'Menlo' : '-apple-system, sans-serif')
-        if (ctx.measureText(text).width > 1740) ctx.font = 'bold ' + Math.floor(1740 * size / ctx.measureText(text).width) + 'px ' + (mono ? 'Menlo' : 'sans-serif')
-        ctx.fillText(text, 960, y, 1740)
-    }
-    if (!blackout) {
-        if (!layout) line(cues[i][0], 78, 154, '#e7e9ee')
-        line(layout === 2 ? clock : time, 470, msg ? 490 : 545, ink, true)
-        if (msg) line(msg, 102, 855, 'white')
-        if (!layout) {
-            ctx.fillStyle = '#303137';
-            ctx.fillRect(120, 978, 1680, 17);
-            ctx.fillStyle = ink;
-            ctx.fillRect(120, 978, 1680 * Math.max(0, Math.min(1, t / cues[i][1])), 17)
-        }
-    }
-    send({
-        frame: canvas.toDataURL().split(',')[1]
-    })
-}
-send({
-    ready: 1
-})
-</script>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>CueStage</title>
+  <link rel="stylesheet" href="panel.css">
+  <script src="panel.js" defer></script>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><strong>CueStage</strong></div>
+    <div class="appbar-right">
+      <time id="wall"></time>
+      <button type="button" id="language" aria-label="Language"></button>
+      <button type="button" id="open-settings" data-copy="Ayarlar|Settings"></button>
+    </div>
+  </header>
+  <main>
+    <aside class="rundown" aria-labelledby="rundown-title">
+      <div class="side-head">
+        <div>
+          <h1 id="rundown-title" data-copy="Etkinlik akışı|Rundown"></h1>
+          <p id="total"></p>
+        </div>
+        <button type="button" id="add" class="square" title="Add cue">+</button>
+      </div>
+      <ol id="cues"></ol>
+      <div class="rundown-foot" data-copy="Hazırlamak için seç · Sıralamak için sürükle|Click to queue · Drag to reorder"></div>
+    </aside>
+    <div class="center">
+      <section class="monitor" aria-label="Timer">
+        <header class="monitor-head">
+          <div class="views">
+            <button type="button" id="timer-view" aria-pressed="true" data-copy="Sayaç|Timer"></button>
+            <button type="button" id="stage-view" aria-pressed="false" data-copy="Sahne önizleme|Stage preview"></button>
+          </div>
+          <span id="status" class="badge"></span>
+        </header>
+        <div id="clock-view" class="clock-view">
+          <div id="cue-name"></div>
+          <div id="digits" role="timer"></div>
+          <div class="clock-meta"><span id="remaining-label"></span><span id="end"></span></div>
+        </div>
+        <div id="output-view" class="output-view" hidden>
+          <canvas width="1920" height="1080" aria-label="Stage preview"></canvas>
+        </div>
+        <div class="progress"><div id="progress-fill"></div></div>
+        <div class="transport">
+          <button type="button" id="reset" data-copy="↺ Sıfırla|↺ Reset"></button>
+          <button type="button" id="minus" aria-label="Subtract time"></button>
+          <button type="button" class="primary" id="transport"></button>
+          <button type="button" id="plus" aria-label="Add time"></button>
+          <select id="step" aria-label="Adjustment step">
+            <option value="5">5 s</option><option value="15">15 s</option>
+            <option value="30">30 s</option><option value="60">60 s</option>
+          </select>
+        </div>
+      </section>
+      <section class="next-cue">
+        <div class="next-text">
+          <div class="eyebrow" data-copy="HAZIRDAKİ BÖLÜM|QUEUED CUE"></div>
+          <div class="next-line"><strong id="queued-name"></strong><span id="queued-time"></span></div>
+        </div>
+        <button type="button" id="take-paused" data-copy="Yükle|Load"></button>
+        <button type="button" id="take" class="accent" data-copy="Geç ve başlat ↵|Take &amp; start ↵"></button>
+      </section>
+    </div>
+    <aside class="tools">
+      <section class="tool-card">
+        <h2 data-copy="Yayın çıkışı|Output"></h2>
+        <div class="setting-line">
+          <div><strong>NDI</strong><p id="ndi-state"></p></div>
+          <button id="ndi" type="button" aria-pressed="false"></button>
+        </div>
+        <button class="wide" type="button" id="open-stage" data-copy="Sahne penceresini aç ↗|Open stage window ↗"></button>
+        <button class="wide blackout" type="button" id="blackout" aria-pressed="false"></button>
+      </section>
+      <section class="tool-card">
+        <h2 data-copy="Sahne mesajı|Stage message"></h2>
+        <form id="message-form">
+          <label class="sr-only" for="message" data-copy="Mesaj|Message"></label>
+          <input id="message" maxlength="80" autocomplete="off">
+          <div class="presets">
+            <button type="button" data-preset data-copy="Son soru|Last question"></button>
+            <button type="button" data-preset data-copy="Son 1 dakika|One minute"></button>
+            <button type="button" data-preset data-copy="Toparlayalım|Wrap up"></button>
+          </div>
+          <div class="message-actions">
+            <button class="accent" data-copy="Gönder ↵|Send ↵"></button>
+            <button type="button" id="clear" data-copy="Kaldır|Clear"></button>
+          </div>
+        </form>
+        <p id="message-state" role="status"></p>
+      </section>
+    </aside>
+  </main>
+  <footer><span id="api"></span><span data-copy="Boşluk Başlat / duraklat · ⏎ Sonraki · Esc Mesajı kaldır|Space Start / pause · ⏎ Take cue · Esc Clear message"></span></footer>
+  <dialog id="editor">
+    <form id="cue-form">
+      <h2 id="editor-title"></h2>
+      <label for="title-field" data-copy="Başlık|Title"></label>
+      <input id="title-field" required maxlength="60" autocomplete="off">
+      <div class="duration-fields">
+        <div><label for="minutes" data-copy="Dakika|Minutes"></label><input id="minutes" type="number" required min="0" max="599"></div>
+        <div><label for="seconds" data-copy="Saniye|Seconds"></label><input id="seconds" type="number" required min="0" max="59"></div>
+      </div>
+      <div class="presets" id="duration-presets">
+        <button type="button" data-minutes="1">1 min</button>
+        <button type="button" data-minutes="5">5 min</button>
+        <button type="button" data-minutes="10">10 min</button>
+        <button type="button" data-minutes="15">15 min</button>
+      </div>
+      <p id="cue-error" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" id="delete" class="text-danger" data-copy="Sil|Delete"></button>
+        <button type="button" id="duplicate" data-copy="Çoğalt|Duplicate"></button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-edit" data-copy="İptal|Cancel"></button>
+        <button class="primary" data-copy="Kaydet|Save"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="settings">
+    <h2 data-copy="Ayarlar|Settings"></h2>
+    <label for="layout" data-copy="Sahne görünümü|Stage layout"></label>
+    <select id="layout">
+      <option data-copy="Başlık, sayaç ve ilerleme|Title, timer and progress"></option>
+      <option data-copy="Yalnızca sayaç|Timer only"></option>
+      <option data-copy="Günün saati|Wall clock"></option>
+    </select>
+    <label for="mode" data-copy="Süre bitince|At zero"></label>
+    <select id="mode">
+      <option data-copy="Süre aşımını göster|Show overtime"></option>
+      <option data-copy="Sıfırda dur|Stop at zero"></option>
+      <option data-copy="Hazırdaki bölümü başlat|Start queued cue"></option>
+    </select>
+    <label for="warning" data-copy="Sarı uyarı (son kaç saniye)|Amber warning (seconds left)"></label>
+    <input id="warning" type="number" min="11" max="600" value="60">
+    <details>
+      <summary>Bitfocus Companion / Stream Deck</summary>
+      <p data-copy="Aynı Mac’te Generic HTTP Requests kullan.|Use Generic HTTP Requests on the same Mac."></p>
+      <code>http://127.0.0.1:47822</code>
+      <p><code>POST /start /pause /reset /next /prev /plus /minus /black /clear</code></p>
+      <code>GET /state</code>
+    </details>
+    <div class="dialog-actions"><span class="spacer"></span><button type="button" id="close-settings" class="primary" data-copy="Bitti|Done"></button></div>
+  </dialog>
+</body>
+</html>

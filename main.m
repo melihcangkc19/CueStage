@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
 #include <arpa/inet.h>
 #include <dlfcn.h>
@@ -20,6 +21,7 @@ typedef struct {
   int64_t stamp;
 } Frame;
 static void *(*createSender)(Config *);
+static int (*getConnections)(void *, uint32_t);
 static void (*destroySender)(void *), (*sendFrame)(void *, Frame *);
 static BOOL loadRuntime(void) {
   for (
@@ -36,8 +38,10 @@ static BOOL loadRuntime(void) {
     createSender = dlsym(lib, "NDIlib_send_create");
     destroySender = dlsym(lib, "NDIlib_send_destroy");
     sendFrame = dlsym(lib, "NDIlib_send_send_video_v2");
+    getConnections = dlsym(lib, "NDIlib_send_get_no_connections");
     if (init && createSender && destroySender && sendFrame && init())
       return YES;
+    dlclose(lib);
   }
   return NO;
 }
@@ -98,9 +102,9 @@ static NSWindow *window(NSString *title, int w, int h) {
                       action:@selector(terminate:)
                keyEquivalent:@"q"];
   }
-  desk = window(@"CueStage", 1160, 720);
+  desk = window(@"CueStage", 1220, 746);
   desk.delegate = self;
-  desk.contentMinSize = NSMakeSize(950, 600);
+  desk.contentMinSize = NSMakeSize(916, 556);
   stage = window(@"CueStage • Program", 960, 540);
   screen = [NSImageView new];
   screen.imageScaling = NSImageScaleProportionallyUpOrDown;
@@ -115,7 +119,8 @@ static NSWindow *window(NSString *title, int w, int h) {
   api = [self listen];
   NSURL *url = [NSBundle.mainBundle URLForResource:@"panel"
                                      withExtension:@"html"];
-  [panel loadFileURL:url allowingReadAccessToURL:url];
+  [panel loadFileURL:url
+      allowingReadAccessToURL:[url URLByDeletingLastPathComponent]];
   [desk makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
 }
@@ -146,35 +151,8 @@ static NSWindow *window(NSString *title, int w, int h) {
     self.state = [d[@"state"] dataUsingEncoding:NSUTF8StringEncoding];
   if (d[@"stage"])
     [stage makeKeyAndOrderFront:nil];
-  if (d[@"ndi"] && ndi) {
-    self.live = [d[@"ndi"] boolValue];
-    if (self.live)
-      dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        Config config = {"CueStage", NULL, true, false};
-        void *sender = createSender(&config);
-        if (!sender) {
-          self.live = NO;
-          dispatch_async(dispatch_get_main_queue(), ^{
-            [self run:@"failed()"];
-          });
-          return;
-        }
-        while (self.live)
-          @autoreleasepool {
-            __attribute__((objc_precise_lifetime)) NSData *bytes = self.pixels;
-            if (!bytes) {
-              usleep(40000);
-              continue;
-            }
-            Frame frame = {
-                1920, 1080,      0x41424752,          25,   1,    16.0 / 9,
-                1,    INT64_MAX, (void *)bytes.bytes, 7680, NULL, 0};
-            sendFrame(sender, &frame);
-            (void)bytes.length;
-          }
-        destroySender(sender);
-      });
-  }
+  if (d[@"ndi"] && ndi)
+    [self setNDIEnabled:[d[@"ndi"] boolValue]];
   if (d[@"frame"]) {
     NSData *png = [[NSData alloc] initWithBase64EncodedString:d[@"frame"]
                                                       options:0];
@@ -193,6 +171,57 @@ static NSWindow *window(NSString *title, int w, int h) {
     CGColorSpaceRelease(cs);
     self.pixels = buf;
   }
+}
+- (void)reportNDI:(NSString *)status receivers:(int)receivers {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [self run:[NSString
+                  stringWithFormat:@"ndiStatus('%@',%d)", status, receivers]];
+  });
+}
+- (void)setNDIEnabled:(BOOL)enabled {
+  if (enabled == self.live)
+    return;
+  self.live = enabled;
+  if (!enabled)
+    return;
+
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    Config config = {"CueStage", NULL, true, false};
+    void *sender = createSender(&config);
+    if (!sender) {
+      self.live = NO;
+      [self reportNDI:@"failed" receivers:0];
+      return;
+    }
+
+    [self reportNDI:@"on" receivers:0];
+    int previousReceivers = 0;
+    CFTimeInterval nextPoll = 0;
+    while (self.live) {
+      @autoreleasepool {
+        __attribute__((objc_precise_lifetime)) NSData *bytes = self.pixels;
+        if (!bytes) {
+          usleep(40000);
+          continue;
+        }
+        Frame frame = {
+            1920, 1080,      0x41424752,          25,   1,    16.0 / 9,
+            1,    INT64_MAX, (void *)bytes.bytes, 7680, NULL, 0};
+        sendFrame(sender, &frame);
+        CFTimeInterval time = CACurrentMediaTime();
+        if (getConnections && time >= nextPoll) {
+          int count = getConnections(sender, 0);
+          if (count >= 0 && count != previousReceivers) {
+            [self reportNDI:@"on" receivers:count];
+            previousReceivers = count;
+          }
+          nextPoll = time + 0.5;
+        }
+      }
+    }
+    destroySender(sender);
+    [self reportNDI:@"off" receivers:0];
+  });
 }
 // Loopback only. Reject browser-originated requests and unknown commands.
 - (BOOL)listen {
@@ -233,7 +262,7 @@ static NSWindow *window(NSString *title, int w, int h) {
                                          encoding:NSUTF8StringEncoding];
           if ([parts[0] isEqual:@"post"] && [@[
                 @"/start", @"/pause", @"/reset", @"/next", @"/prev", @"/plus",
-                @"/minus", @"/clear", @"/black", @"/toggle"
+                @"/minus", @"/clear", @"/black", @"/toggle", @"/take"
               ] containsObject:parts[1]]) {
             NSString *cmd = [parts[1] substringFromIndex:1];
             dispatch_async(dispatch_get_main_queue(), ^{

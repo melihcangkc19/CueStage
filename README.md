@@ -1,44 +1,54 @@
 # CueStage
 
-A bilingual stage timer for live events on macOS. Run a show from one window and give speakers a separate, clean display. Inspired by the workflow of CVM Countdown. Independent implementation.
+CueStage is a bilingual macOS timer for live events. Run the countdown from the operator panel and send a separate feed to a stage display or NDI receiver.
 
-**[Download CueStage for Mac • 1.0.0 preview](https://github.com/melihcangkc19/CueStage/raw/refs/heads/main/CueStage-Mac.zip)**
+**[Download CueStage 1.1.0 for macOS](https://github.com/melihcangkc19/CueStage/raw/refs/heads/main/CueStage-Mac.zip)**
 
-macOS 13 or newer • Intel and Apple Silicon • Türkçe / English
+macOS 13 or newer · Intel and Apple Silicon · Türkçe and English
 
-Unzip and move CueStage.app into Applications. This preview is ad hoc signed and has no Apple notarization. macOS may block the downloaded app. To build locally with Xcode Command Line Tools, run `bash build.sh` from the source folder.
+Unzip and move CueStage.app to Applications. The downloadable preview is ad hoc signed. It has no Apple notarization, so macOS may block first launch. You can build on your Mac using Xcode Command Line Tools and `bash build.sh`.
 
-## First show
+## Run a show
 
-1. Click ••• to change a title and duration. Drag rows to reorder. The rundown and output settings are saved locally. Launching starts paused at the first cue.
-2. Click Stage, move the new window to the presenter display and use the green window control for full screen.
-3. Use Space to start or pause. Add or subtract 30 seconds on the fly. Blackout hides the picture while time keeps running.
-4. Send a message with Enter or use a preset. Escape clears it.
-5. In Settings choose overtime, stop at zero or automatic advance. Choose title with progress, digits only or a wall clock. Keep the Mac awake during the show.
+1. Add cues with **+**. Open a cue's **•••** menu to edit or duplicate it. Drag rows to change their order.
+2. Select a cue to queue it while the current countdown keeps running. Use **Load** to switch to it paused or **Take & start** to switch and start immediately.
+3. Use **Start / Pause**, **Reset** and the adjustment buttons on the operator panel. Select a 5, 15, 30 or 60 second adjustment.
+4. Open the stage window and drag it to the presenter display. Use macOS full screen when ready. Check **Stage preview** to see what that display receives.
+5. Draft a message or choose a preset, then send it. **Blackout** hides the stage window and NDI picture while the operator's clock keeps running.
+
+With the operator panel focused, press Space to start or pause, Return to take the queued cue, or Escape to clear the stage message. Text fields and focused controls keep their usual keyboard behavior.
+
+Settings cover overtime, stop at zero, automatic advance, the warning threshold and three presenter layouts. Cue lists and output settings persist locally. The application opens paused at the first cue.
 
 ## NDI
 
-Optional 1920 × 1080 progressive output at 25 fps, black background. Requires a compatible NDI runtime installed separately. The app checks /usr/local/lib/libndi.dylib, the macOS SDK location and compatible local Arena or Countdown installations. No runtime is redistributed. Click NDI OFF to start sending, then select CueStage in your receiver. Test on your network before show day. NDI can make the program feed visible to other receivers on the network.
+The optional CueStage source sends 1920 × 1080 progressive video at 25 fps. It uses a compatible NDI runtime installed separately. CueStage checks the system library, the macOS NDI SDK library and compatible local Arena or Countdown installations. The download contains no NDI runtime.
 
-## Stream Deck via Bitfocus Companion
+Start NDI from **Output**, then select **CueStage** on the receiver. The operator panel shows how many receivers are connected. Check discovery and video on the show network before going live.
 
-On the same Mac add Generic HTTP Requests with base URL `http://127.0.0.1:47822`. Map a button to each POST path below with an empty body. Commands take effect immediately, including reset and cue changes. GET /state returns JSON for polling. The local API has no password and accepts commands from local applications. No remote LAN listener or native Elgato plugin.
+## Bitfocus Companion and Stream Deck
 
-| POST | Action |
+Add **Generic HTTP Requests** to Companion on the same Mac. Use `http://127.0.0.1:47822` as the base URL. Assign empty-body POST commands to your Stream Deck buttons. Companion and CueStage must run on the same Mac for the local API.
+
+| Path | Action |
 | --- | --- |
-| /start /pause /toggle | Transport |
-| /reset | Reload current cue |
-| /prev /next | Load adjacent cue paused |
-| /plus /minus | Adjust by 30 seconds |
-| /black | Toggle blackout |
-| /clear | Clear message |
+| POST /start, /pause, /toggle | Run or pause the timer |
+| POST /reset | Reload the active cue paused |
+| POST /prev, /next | Load the adjacent cue paused |
+| POST /take | Switch to the queued cue and start |
+| POST /plus, /minus | Adjust by 30 seconds |
+| POST /black | Toggle blackout |
+| POST /clear | Clear the stage message |
+| GET /state | Read the current timer, queued cue and output status |
 
 ## Türkçe hızlı başlangıç
 
-ZIP’i açıp CueStage uygulamasını Uygulamalar klasörüne taşı. Bu önizleme Apple tarafından noter onayından geçmediği için macOS açılışı engelleyebilir. Kaynak koddan derlemek için Xcode komut satırı araçlarıyla `bash build.sh` çalıştır.
+ZIP’i açıp CueStage’i Uygulamalar klasörüne taşı. Önizleme paketi Apple noter onayı almadığı için macOS ilk açılışı engelleyebilir. Xcode komut satırı araçlarıyla kaynak koddan derlemek için `bash build.sh` çalıştır.
 
-Akıştaki üç noktadan süre ve başlığı düzenle. Bölümleri sürükleyerek sırala. Sahne penceresini ikinci ekrana taşı. Boşluk tuşuyla başlat veya duraklat. Mesajı Enter ile gönder, Esc ile kaldır. Ayarlar bölümünde süre bitince ne olacağını seç. NDI için ayrı bir uyumlu çalışma zamanı gerekir. Companion aynı Mac’te çalışmalı.
+Bölümleri **+** ile ekle, üç noktadan düzenle ve sürükleyerek sırala. Bir bölüme tıklamak onu hazırlar. **Geç ve başlat** aktif sayacı hazırdaki bölümle değiştirip süreyi başlatır. **Sahne penceresini aç** ile ikinci ekrana görüntü gönder. Mesajı yazıp **Gönder**’e bas. Karartma sırasında reji sayacı çalışmaya devam eder.
+
+NDI uyumlu bir çalışma zamanı gerektirir. Companion’ı aynı Mac’te çalıştırıp yukarıdaki HTTP yollarını Stream Deck tuşlarına atayabilirsin.
 
 ## Validation
 
-Intel Mac smoke test covered the desktop window, presenter window, messages and local HTTP control. Apple Silicon hardware, physical Stream Deck and external NDI reception remain unverified.
+Built for Intel and Apple Silicon. Tested on an Intel Mac with a local NDI receiver and HTTP requests. Apple Silicon hardware and physical Stream Deck testing are pending.
