@@ -1,54 +1,26 @@
 # CueStage
 
-CueStage is a bilingual macOS timer for live events. Run the countdown from the operator panel and send a separate feed to a stage display or NDI receiver.
+A live-event timer for macOS, Windows and Linux, based on [CVM Countdown 1.5.0](https://github.com/CVMEventi/Countdown/tree/v1.5.0) by CVM Eventi and contributors.
 
-**[Download CueStage 1.1.0 for macOS](https://github.com/melihcangkc19/CueStage/raw/refs/heads/main/CueStage-Mac.zip)**
+## Download 2.0.0 preview
 
-macOS 13 or newer · Intel and Apple Silicon · Türkçe and English
-
-Unzip and move CueStage.app to Applications. The downloadable preview is ad hoc signed. It has no Apple notarization, so macOS may block first launch. You can build on your Mac using Xcode Command Line Tools and `bash build.sh`.
-
-## Run a show
-
-1. Add cues with **+**. Open a cue's **•••** menu to edit or duplicate it. Drag rows to change their order.
-2. Select a cue to queue it while the current countdown keeps running. Use **Load** to switch to it paused or **Take & start** to switch and start immediately.
-3. Use **Start / Pause**, **Reset** and the adjustment buttons on the operator panel. Select a 5, 15, 30 or 60 second adjustment.
-4. Open the stage window and drag it to the presenter display. Use macOS full screen when ready. Check **Stage preview** to see what that display receives.
-5. Draft a message or choose a preset, then send it. **Blackout** hides the stage window and NDI picture while the operator's clock keeps running.
-
-With the operator panel focused, press Space to start or pause, Return to take the queued cue, or Escape to clear the stage message. Text fields and focused controls keep their usual keyboard behavior.
-
-Settings cover overtime, stop at zero, automatic advance, the warning threshold and three presenter layouts. Cue lists and output settings persist locally. The application opens paused at the first cue.
-
-## NDI
-
-The optional CueStage source sends 1920 × 1080 progressive video at 25 fps. It uses a compatible NDI runtime installed separately. CueStage checks the system library, the macOS NDI SDK library and compatible local Arena or Countdown installations. The download contains no NDI runtime.
-
-Start NDI from **Output**, then select **CueStage** on the receiver. The operator panel shows how many receivers are connected. Check discovery and video on the show network before going live.
-
-## Bitfocus Companion and Stream Deck
-
-Add **Generic HTTP Requests** to Companion on the same Mac. Use `http://127.0.0.1:47822` as the base URL. Assign empty-body POST commands to your Stream Deck buttons. Companion and CueStage must run on the same Mac for the local API.
-
-| Path | Action |
+| Platform | Package |
 | --- | --- |
-| POST /start, /pause, /toggle | Run or pause the timer |
-| POST /reset | Reload the active cue paused |
-| POST /prev, /next | Load the adjacent cue paused |
-| POST /take | Switch to the queued cue and start |
-| POST /plus, /minus | Adjust by 30 seconds |
-| POST /black | Toggle blackout |
-| POST /clear | Clear the stage message |
-| GET /state | Read the current timer, queued cue and output status |
+| Mac with Apple Silicon | [macOS arm64 ZIP](https://github.com/melihcangkc19/CueStage/releases/download/v2.0.0/CueStage-2.0.0-macOS-arm64.zip) |
+| Mac with Intel | [macOS x64 ZIP](https://github.com/melihcangkc19/CueStage/releases/download/v2.0.0/CueStage-2.0.0-macOS-x64.zip) |
+| Windows | [Windows x64 ZIP](https://github.com/melihcangkc19/CueStage/releases/download/v2.0.0/CueStage-2.0.0-Windows-x64.zip) |
+| Linux | [x64 TAR.GZ](https://github.com/melihcangkc19/CueStage/releases/download/v2.0.0/CueStage-2.0.0-Linux-x64.tar.gz) · [ARM64 TAR.GZ](https://github.com/melihcangkc19/CueStage/releases/download/v2.0.0/CueStage-2.0.0-Linux-arm64.tar.gz) |
 
-## Türkçe hızlı başlangıç
+[Release notes and checksums](https://github.com/melihcangkc19/CueStage/releases/tag/v2.0.0) · [Corresponding MPL 2.0 source](https://github.com/melihcangkc19/CueStage/releases/download/v2.0.0/CueStage-2.0.0-Source.zip)
 
-ZIP’i açıp CueStage’i Uygulamalar klasörüne taşı. Önizleme paketi Apple noter onayı almadığı için macOS ilk açılışı engelleyebilir. Xcode komut satırı araçlarıyla kaynak koddan derlemek için `bash build.sh` çalıştır.
+Extract the archive first. On Mac move CueStage.app to Applications. On Windows start CueStage.exe from the extracted folder. On Linux run CueStage. The Intel Mac build was opened locally. The other packages have yet to be run on their target systems.
 
-Bölümleri **+** ile ekle, üç noktadan düzenle ve sürükleyerek sırala. Bir bölüme tıklamak onu hazırlar. **Geç ve başlat** aktif sayacı hazırdaki bölümle değiştirip süreyi başlatır. **Sahne penceresini aç** ile ikinci ekrana görüntü gönder. Mesajı yazıp **Gönder**’e bas. Karartma sırasında reji sayacı çalışmaya devam eder.
+Enable the local web server under Remote for Companion and Stream Deck. The default port is 47822. For paths see the [Countdown API documentation](https://github.com/CVMEventi/Countdown/wiki). NDI® and alpha require a separate [NDI® Runtime](https://ndi.video/tools/).
 
-NDI uyumlu bir çalışma zamanı gerektirir. Companion’ı aynı Mac’te çalıştırıp yukarıdaki HTTP yollarını Stream Deck tuşlarına atayabilirsin.
+## Türkçe
 
-## Validation
+İşletim sistemine ve işlemcine uygun paketi indirip arşivi aç. Mac’te CueStage.app’i Uygulamalar’a taşı. Windows’ta CueStage.exe’yi, Linux’ta CueStage’i aç. NDI® ve Companion ayarları Remote bölümünde.
 
-Built for Intel and Apple Silicon. Tested on an Intel Mac with a local NDI receiver and HTTP requests. Apple Silicon hardware and physical Stream Deck testing are pending.
+The main branch contains the 1.1 prototype. The 2.0 application and matching source are available in the release assets.
+
+NDI® is a registered trademark of Vizrt NDI AB.
